@@ -1,10 +1,13 @@
 /* ================= 数据层 & 通用工具 & 表单引擎 ================= */
 const DB_KEY = 'catcare_db_v1';
+/* 所有数据表（新增表时同步补这里，供合并/统计/判空复用） */
+const DB_TABLES = ['cats', 'foods', 'feedings', 'health', 'status', 'weights', 'medPlans', 'medRecords', 'carePlans', 'careRecords', 'deworm', 'excrete', 'water', 'vet', 'allergy', 'checkups', 'interactions', 'healthArchives', 'careTips'];
 const DB_DEFAULT = {
   cats: [], foods: [], feedings: [], health: [], status: [], weights: [],
   medPlans: [], medRecords: [], carePlans: [], careRecords: [], deworm: [], excrete: [], water: [], vet: [], allergy: [], checkups: [], interactions: [], healthArchives: [], careTips: [],
   settings: { selectedCat: '', showKcal: true },
-  targets: {}
+  targets: {},
+  _rev: 0
 };
 let DB = dbLoad();
 function dbLoad() {
@@ -14,11 +17,56 @@ function dbLoad() {
   } catch (e) { console.warn(e); }
   return JSON.parse(JSON.stringify(DB_DEFAULT));
 }
+/* 把磁盘上「内存里没有」的记录补进来（按 id 判重）。用于多页面/多实例并发保存时不丢数据。
+   取向：宁多留不覆盖——磁盘独有记录一律保留。 */
+function mergeDiskIntoMem(disk) {
+  if (!disk || typeof disk !== 'object') return 0;
+  let added = 0;
+  DB_TABLES.forEach(t => {
+    if (!Array.isArray(disk[t])) return;
+    if (!Array.isArray(DB[t])) DB[t] = [];
+    const ids = {};
+    DB[t].forEach(r => { if (r && r.id) ids[r.id] = 1; });
+    disk[t].forEach(r => {
+      if (r && r.id && !ids[r.id]) { DB[t].push(r); ids[r.id] = 1; added++; }
+    });
+  });
+  /* settings / targets 这类对象：内存已有就以内存为准（当前操作上下文），缺失才补 */
+  if (!DB.settings && disk.settings) DB.settings = disk.settings;
+  if (!DB.targets && disk.targets) DB.targets = disk.targets;
+  return added;
+}
+/* 从磁盘同步（其他页面写入后调用）：仅当磁盘修订号更新时才重载，避免无谓重渲染 */
+function syncFromDisk() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (!raw) return false;
+    const disk = JSON.parse(raw);
+    if ((disk._rev || 0) <= (DB._rev || 0)) return false;
+    DB = Object.assign(JSON.parse(JSON.stringify(DB_DEFAULT)), disk);
+    DB._rev = disk._rev || 0;
+    _initFiles = Promise.resolve(hydrateFiles()).then(() => { if (typeof render === 'function') render(); });
+    return true;
+  } catch (e) { return false; }
+}
 function dbSave() {
   try {
+    /* 写入前先检查磁盘：若其他页面/实例已写入更新版本，先合并再写，
+       否则本次写的旧内存快照会把对方新增的记录抹掉（记录丢失的主因）。 */
+    let diskRev = 0, merged = 0;
+    try {
+      const raw0 = localStorage.getItem(DB_KEY);
+      if (raw0) {
+        const disk = JSON.parse(raw0);
+        diskRev = disk._rev || 0;
+        if (diskRev > (DB._rev || 0)) merged = mergeDiskIntoMem(disk);
+      }
+    } catch (e0) { /* 磁盘数据损坏则直接覆盖写 */ }
+    DB._rev = Math.max(DB._rev || 0, diskRev) + 1;
     /* 附件（图片/PDF）仅以 {__ref} 引用写入 localStorage；二进制已转存 IndexedDB（见下方 FileStore）。
        这样 localStorage 只存轻量文本，避免同源约 5MB 上限被大体积 PDF 撑爆导致保存失败。 */
     localStorage.setItem(DB_KEY, JSON.stringify(leanClone(DB)));
+    if (merged > 0) { toast(`已合并其他页面保存的 ${merged} 条记录`); setTimeout(() => { if (typeof render === 'function') render(); }, 0); }
   }
   catch (e) { toast('保存失败：本地存储空间不足。附件已自动转存到浏览器 IndexedDB，请刷新页面后重试；仍失败可到「设置-导出备份」导出，再清理本机数据。'); throw e; }
   scheduleAutoBackup();
@@ -152,6 +200,20 @@ function hydrateFiles() {
 /* 启动：先迁移旧内联附件到 IndexedDB（释放 localStorage），再还原新格式引用 */
 let _initFiles = registerFilesToIdb().then(() => hydrateFiles());
 
+/* 跨页面/跨实例同步：同一站点可能同时开着浏览器标签和 PWA 窗口，两边的内存快照各自独立。
+   若无同步，后保存的一方会用旧快照覆盖先保存的数据 —— 这是「记录莫名少了几条」的主因。 */
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('storage', e => {
+    if (!e || e.key !== DB_KEY || !e.newValue) return;
+    if (syncFromDisk()) toast('已同步其他页面的更新');
+  });
+  /* 手机切后台再回来 / 页面从往返缓存恢复时，先对齐磁盘再允许任何操作 */
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncFromDisk();
+  });
+  window.addEventListener('pageshow', () => { syncFromDisk(); });
+}
+
 /* 自动备份：数据保存后静默下载带日期的备份文件（同一个月只下载一次，减少下载提示弹窗） */
 let _autoBackupTimer = null, _lastBackupMonth = '';
 /* 取当前年月，形如 2026-09（用于「每月只自动备份一次」判断） */
@@ -160,7 +222,9 @@ function dbHasData() {
   const tables = ['cats', 'feedings', 'health', 'status', 'weights', 'medPlans', 'medRecords', 'carePlans', 'careRecords', 'deworm', 'excrete', 'water', 'vet', 'allergy', 'checkups', 'foods', 'interactions', 'healthArchives', 'careTips'];
   return tables.some(t => (DB[t] || []).length > 0);
 }
-function downloadBackup() {
+async function downloadBackup() {
+  /* 同 exportData：附件还原完成后再导出，避免备份里只有 {__ref} 引用 */
+  try { if (typeof _initFiles !== 'undefined' && _initFiles && _initFiles.then) await _initFiles; } catch (e) {}
   try {
     const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);

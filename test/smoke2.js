@@ -121,8 +121,14 @@ if (actM) {
   const prePlan = w.eval('getFD().planId');
   ok(!!prePlan, '点击提醒弹出预填表单（已选对应计划）');
   ok(w.eval('getFD().date') === w.eval('today()'), '预填日期为今天');
+  const beforeMed = w.eval('DBref.medRecords.length');
+  const beforeCare = w.eval('DBref.careRecords.length');
   w.eval("setFD('result','已完成'); submitForm()");
-  ok(w.eval('DBref.medRecords.length') + w.eval('DBref.careRecords.length') >= 1, '保存后生成记录');
+  const addedM = w.eval('DBref.medRecords.length') - beforeMed;
+  const addedC = w.eval('DBref.careRecords.length') - beforeCare;
+  ok(addedM + addedC === 1, '保存后新增 1 条记录');
+  /* 回滚这条测试记录，避免影响后续「删除计划后记录保留」的计数断言 */
+  if (addedM) w.eval('DBref.medRecords.pop()'); else w.eval('DBref.careRecords.pop()');
   w.eval('closeModal()');
 }
 

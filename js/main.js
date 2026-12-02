@@ -59,7 +59,9 @@ function openDataModal() {
     <div id="dataInfo" class="f-hint"></div>
   `);
 }
-function exportData() {
+async function exportData() {
+  /* 导出前必须等附件从 IndexedDB 还原完成，否则备份里只有 {__ref} 引用，换设备后图片全丢 */
+  try { if (typeof _initFiles !== 'undefined' && _initFiles && _initFiles.then) await _initFiles; } catch (e) {}
   const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -76,6 +78,10 @@ function importData(input) {
       const data = JSON.parse(rd.result);
       if (!confirm('导入将覆盖当前本机数据，确定继续？建议先导出当前数据作为备份。')) return;
       Object.assign(DB, JSON.parse(JSON.stringify(DB_DEFAULT)), data);
+      /* 修订号必须高于磁盘，否则下次保存会被「合并」逻辑把旧数据混进来，破坏「覆盖导入」语义 */
+      let diskRev = 0;
+      try { const raw = localStorage.getItem(DB_KEY); if (raw) diskRev = (JSON.parse(raw)._rev || 0); } catch (e) {}
+      DB._rev = Math.max(DB._rev || 0, diskRev) + 1;
       /* 导入的数据含完整附件，先写入 IndexedDB，保存时 localStorage 仅留引用 */
       registerFilesToIdb().then(() => { dbSave(); render(); closeModal(); toast('备份已导入'); });
     } catch (e) { toast('文件格式错误，导入失败'); }
