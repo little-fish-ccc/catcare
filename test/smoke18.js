@@ -64,7 +64,16 @@ ok(/布丁/.test(linkedHtml) && /血常规/.test(linkedHtml), '打开关联健�
 
 // 7. 猫咪档案卡片含「健康档案 (N)」入口
 const catsHtml = (() => { const el = w.document.getElementById('main'); w.__renderCats(el); return el.innerHTML; })();
-ok(/健康档案 \(1\)/.test(catsHtml), '猫咪档案卡片含「健康档案 (1)」入口按钮');
+ok(/📁 档案 1/.test(catsHtml), '猫咪档案卡片含「📁 档案 1」入口按钮');
+/* 布局防退化：卡片必须用 cat-card/cat-main/cat-actions 类，靠 CSS 控制换行，
+   不能再写死内联 flex（否则窄屏按钮会把文字压成一字一行） */
+ok(/class="card cat-card"/.test(catsHtml), '猫咪卡片使用 cat-card 类');
+ok(/class="cat-main"/.test(catsHtml), '正文区使用 cat-main 类');
+ok(/cat-actions/.test(catsHtml), '操作区使用 cat-actions 类');
+const cssTxt = require('fs').readFileSync(require('path').join(__dirname, '..', 'style.css'), 'utf8');
+ok(/\.cat-actions\{[^}]*flex-wrap:wrap/.test(cssTxt), 'cat-actions 允许换行');
+ok(/@media\(max-width:560px\)\{[\s\S]{0,200}\.cat-actions\{[^}]*flex:1 1 100%/.test(cssTxt), '窄屏下操作区独占整行');
+ok(!/word-break:break-all/.test(cssTxt.split('.rec-sub{')[1].slice(0, 120)), 'rec-sub 不再用 break-all 硬断词');
 
 console.log(`\nsmoke18: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

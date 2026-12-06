@@ -638,9 +638,9 @@ function renderCats(el) {
   ${!DB.cats.length ? `<button class="btn btn-ghost" onclick="loadDemo()">载入示例数据</button>` : ''}</div>
   ${DB.cats.map(c => {
     const lastW = recordsOf('weights', c.id)[0];
-    return `<div class="card" style="display:flex;gap:14px;align-items:flex-start">
+    return `<div class="card cat-card">
       ${c.photo && c.photo[0] ? `<img src="${c.photo[0]}" class="cat-avatar">` : `<div class="cat-avatar">🐱</div>`}
-      <div style="flex:1;min-width:0">
+      <div class="cat-main">
         <div class="rec-title" style="font-size:1.02rem">${esc(c.name)}
           ${c.gender ? `<span class="chip">${c.gender === '公' ? '♂ 公' : c.gender === '母' ? '♀ 母' : c.gender}</span>` : ''}
           ${c.neutered ? `<span class="chip ok">${esc(c.neutered)}</span>` : ''}</div>
@@ -654,8 +654,8 @@ function renderCats(el) {
         ${c.history ? `<div class="rec-sub">📋 病史：${esc(c.history)}</div>` : ''}
         ${c.notes ? `<div class="rec-sub">备注：${esc(c.notes)}</div>` : ''}
       </div>
-      <div class="rec-actions">
-        <button class="btn btn-ghost btn-sm" onclick="PAGE_FILTER['healthArchive'].cat='${c.id}';go('healthArchive')">📁 健康档案 (${(DB.healthArchives || []).filter(r => r.catId === c.id).length})</button>
+      <div class="rec-actions cat-actions">
+        <button class="btn btn-ghost btn-sm" onclick="PAGE_FILTER['healthArchive'].cat='${c.id}';go('healthArchive')">📁 档案 ${(DB.healthArchives || []).filter(r => r.catId === c.id).length}</button>
         <button class="btn btn-ghost btn-sm" onclick='openForm("cat", getCat("${c.id}"))'>编辑</button>
         <button class="btn btn-danger btn-sm" onclick='deleteCat("${c.id}")'>删</button>
       </div></div>`;

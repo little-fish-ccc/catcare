@@ -106,9 +106,17 @@ textarea{resize:vertical;min-height:64px}
 .rec-item:last-child{border-bottom:none}
 .rec-main{flex:1;min-width:0}
 .rec-title{font-weight:600;font-size:.92rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.rec-sub{font-size:.8rem;color:var(--ink-2);margin-top:2px;word-break:break-all}
+.rec-sub{font-size:.8rem;color:var(--ink-2);margin-top:2px;word-break:break-word}
 .rec-date{font-size:.75rem;color:var(--ink-3);white-space:nowrap}
 .rec-actions{display:flex;gap:4px;flex-shrink:0}
+/* 猫咪卡片：窄屏时操作按钮整体换到下一行，避免把档案文字压成一字一行 */
+.cat-card{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.cat-main{flex:1 1 150px;min-width:0}
+.cat-actions{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:560px){
+  .cat-actions{flex:1 1 100%;justify-content:flex-start;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)}
+  .cat-actions .btn{flex:1 1 auto;justify-content:center}
+}
 .rec-thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;flex-shrink:0}
 /* 编辑表单：可折叠分组（选填营养） */
 .f-group{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fcfbf8;overflow:hidden}
