@@ -78,5 +78,12 @@ ok(/function migrateData\(\)[\s\S]*?'生骨肉'/.test(srcAll), '迁移函数保�
 const srcNoMig = srcAll.replace(/function migrateData\(\)[\s\S]*?\n}/, '');
 ok(!/生骨肉/.test(srcNoMig), '迁移函数之外的业务源码无「生骨肉」残留');
 
+/* 8. 食物卡片布局防退化（窄屏按钮不能压成竖排） */
+const cssTxt = require('fs').readFileSync(root + '/style.css', 'utf8');
+ok(/\.food-card\{[^}]*flex-wrap:wrap/.test(cssTxt), '食物卡片允许换行');
+ok(/\.rec-actions \.btn\{[^}]*white-space:nowrap/.test(cssTxt), '操作按钮文字不换行');
+ok(/@media\(max-width:560px\)\{[\s\S]{0,300}\.food-card>\.rec-actions\{[^}]*flex:1 1 100%/.test(cssTxt), '窄屏下食物卡片按钮独占整行');
+ok(/class="card food-card"/.test(fs.readFileSync(root + '/js/pages.js', 'utf8')), '食物列表使用 food-card 类');
+
 console.log(`\nsmoke35: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

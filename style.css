@@ -108,7 +108,15 @@ textarea{resize:vertical;min-height:64px}
 .rec-title{font-weight:600;font-size:.92rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .rec-sub{font-size:.8rem;color:var(--ink-2);margin-top:2px;word-break:break-word}
 .rec-date{font-size:.75rem;color:var(--ink-3);white-space:nowrap}
-.rec-actions{display:flex;gap:4px;flex-shrink:0}
+.rec-actions{display:flex;gap:4px;flex-shrink:0;align-items:flex-start;flex-wrap:wrap}
+.rec-actions .btn{white-space:nowrap;flex-shrink:0}
+/* 食物卡片：结构同猫咪卡片，窄屏按钮换行避免压成竖排 */
+.food-card{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.food-card .rec-actions{margin-left:auto}
+@media(max-width:560px){
+  .food-card>.rec-actions{flex:1 1 100%;margin-left:0;margin-top:8px;padding-top:9px;border-top:1px dashed var(--line);justify-content:flex-start}
+  .food-card>.rec-actions .btn{flex:1 1 auto;justify-content:center}
+}
 /* 猫咪卡片：窄屏时操作按钮整体换到下一行，避免把档案文字压成一字一行 */
 .cat-card{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
 .cat-main{flex:1 1 150px;min-width:0}

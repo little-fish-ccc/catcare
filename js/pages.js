@@ -811,7 +811,7 @@ function renderFoods(el) {
     const optHas = optFields.filter(f => fd[f.k] !== undefined && fd[f.k] !== '' && fd[f.k] !== null && !(f.k === 'bone' && (fd.category || '') !== '熟自制'));
     const optHtml = optHas.length ? `<details class="nutri-more"><summary>展开看全部营养（${optHas.length}）</summary>
       <div class="nutri-more-body">${optHas.map(f => `<span class="nutri-item">${esc(f.label)}：<b>${esc(fd[f.k])}${f.unit ? ' ' + esc(f.unit) : ''}</b></span>`).join('')}</div></details>` : '';
-    return `<div class="card" style="display:flex;gap:12px">
+    return `<div class="card food-card">
       ${fd.photo && fd.photo[0] ? `<img src="${fd.photo[0]}" class="rec-thumb" style="width:56px;height:56px">` : `<div class="cat-avatar" style="border-radius:12px">🥫</div>`}
       <div style="flex:1;min-width:0">
         <div class="rec-title">${esc(fd.name)} <span class="chip info">${esc(fd.category || '')}</span>${fd.brand ? `<span class="chip">${esc(fd.brand)}</span>` : ''}
