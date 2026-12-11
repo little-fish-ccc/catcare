@@ -29,7 +29,7 @@ const ENTITIES = {
     fields: [
       { k: 'name', label: '食物名称', type: 'text', req: true, ph: '例如：XX鸡肉主食罐 85g' },
       { k: 'brand', label: '品牌', type: 'text' },
-      { k: 'category', label: '食物类别', type: 'select', req: true, dropdown: true, opts: ['主食罐', '主食冻干', '干粮', '鲜食', '生骨肉', '零食', '营养品', '处方粮', '其他'] },
+      { k: 'category', label: '食物类别', type: 'select', req: true, dropdown: true, opts: ['主食罐', '主食冻干', '干粮', '鲜食', '熟自制', '零食', '营养品', '处方粮', '其他'] },
       // —— 主要营养（展示在记录卡片；钾为选填）—— 单位均为每100g
       { k: 'kcal', label: '热量', type: 'number', unit: 'kcal/100g', req: true },
       { k: 'water', label: '含水量', type: 'number', unit: 'g/100g', req: true },
@@ -39,7 +39,7 @@ const ENTITIES = {
       { k: 'phos', label: '磷', type: 'number', unit: 'mg/100g', req: true },
       { k: 'potassium', label: '钾', type: 'number', unit: 'mg/100g' },
       // —— 选填营养（仅记录详情/编辑可见）—— 单位均为每100g
-      { k: 'bone', label: '骨骼含量', type: 'number', unit: '%', show: d => (d.category || '') === '生骨肉' },
+      { k: 'bone', label: '骨骼含量', type: 'number', unit: '%', show: d => (d.category || '') === '熟自制' },
       { k: 'carb', label: '碳水化合物', type: 'number', unit: 'g/100g' },
       { k: 'fiber', label: '粗纤维', type: 'number', unit: 'g/100g' },
       { k: 'choline', label: '胆碱', type: 'number', unit: 'mg/100g' },

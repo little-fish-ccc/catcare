@@ -791,7 +791,7 @@ function foodNutriLine(fd) {
 }
 function renderFoods(el) {
   const f = PAGE_FILTER.foods = PAGE_FILTER.foods || { cat: '' };
-  const cats = ['主食罐', '主食冻干', '干粮', '鲜食', '生骨肉', '零食', '营养品', '处方粮', '其他'];
+  const cats = ['主食罐', '主食冻干', '干粮', '鲜食', '熟自制', '零食', '营养品', '处方粮', '其他'];
   let list = DB.foods.slice().sort((a, b) => (a.category || '').localeCompare(b.category || ''));
   if (f.cat) list = list.filter(x => x.category === f.cat);
   el.innerHTML = `
@@ -808,7 +808,7 @@ function renderFoods(el) {
     const expWarn = fd.expiry && daysBetween(t, fd.expiry) <= 30;
     const useCount = DB.feedings.filter(r => r.foodId === fd.id).length;
     const optFields = (typeof ENTITIES !== 'undefined' && ENTITIES.food && ENTITIES.food.fields) ? ENTITIES.food.fields.filter(f => f.grp === 'nutrient') : [];
-    const optHas = optFields.filter(f => fd[f.k] !== undefined && fd[f.k] !== '' && fd[f.k] !== null && !(f.k === 'bone' && (fd.category || '') !== '生骨肉'));
+    const optHas = optFields.filter(f => fd[f.k] !== undefined && fd[f.k] !== '' && fd[f.k] !== null && !(f.k === 'bone' && (fd.category || '') !== '熟自制'));
     const optHtml = optHas.length ? `<details class="nutri-more"><summary>展开看全部营养（${optHas.length}）</summary>
       <div class="nutri-more-body">${optHas.map(f => `<span class="nutri-item">${esc(f.label)}：<b>${esc(fd[f.k])}${f.unit ? ' ' + esc(f.unit) : ''}</b></span>`).join('')}</div></details>` : '';
     return `<div class="card" style="display:flex;gap:12px">

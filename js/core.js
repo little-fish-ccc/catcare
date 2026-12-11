@@ -17,6 +17,19 @@ function dbLoad() {
   } catch (e) { console.warn(e); }
   return JSON.parse(JSON.stringify(DB_DEFAULT));
 }
+/* 一次性数据迁移（幂等，可反复执行）：把旧数据里的历史取值订正为新取值 */
+function migrateData() {
+  let changed = 0;
+  /* 食物类别「生骨肉」统一改名「熟自制」（选项已换，旧记录也要跟上，否则按类别统计/筛选会分裂成两类） */
+  (DB.foods || []).forEach(fd => {
+    if (fd && fd.category === '生骨肉') { fd.category = '熟自制'; changed++; }
+  });
+  if (changed) {
+    try { dbSave(); } catch (e) { console.warn('migrate save failed', e); }
+    console.log('[migrate] 食物类别 生骨肉 → 熟自制，共 ' + changed + ' 条');
+  }
+  return changed;
+}
 /* 把磁盘上「内存里没有」的记录补进来（按 id 判重）。用于多页面/多实例并发保存时不丢数据。
    取向：宁多留不覆盖——磁盘独有记录一律保留。 */
 function mergeDiskIntoMem(disk) {
@@ -1291,7 +1304,7 @@ const FOOD_FIELD_MAP = {
   dha:       { label: 'DHA（每100g）',         unit: 'mg', alias: ['dha'] },
   epaDha:    { label: 'EPA&DHA（每100g）',     unit: 'mg', alias: ['epa+dha', 'epa&dha', 'epa dha', 'ω-3'] }
 };
-const FOOD_CATS = ['主食罐', '主食冻干', '干粮', '鲜食', '生骨肉', '零食', '营养品', '处方粮', '其他'];
+const FOOD_CATS = ['主食罐', '主食冻干', '干粮', '鲜食', '熟自制', '零食', '营养品', '处方粮', '其他'];
 function parseFoodText(text) {
   const lines = ('' + text).split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const matches = [];

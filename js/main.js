@@ -83,7 +83,7 @@ function importData(input) {
       try { const raw = localStorage.getItem(DB_KEY); if (raw) diskRev = (JSON.parse(raw)._rev || 0); } catch (e) {}
       DB._rev = Math.max(DB._rev || 0, diskRev) + 1;
       /* 导入的数据含完整附件，先写入 IndexedDB，保存时 localStorage 仅留引用 */
-      registerFilesToIdb().then(() => { dbSave(); render(); closeModal(); toast('备份已导入'); });
+      registerFilesToIdb().then(() => { migrateData(); dbSave(); render(); closeModal(); toast('备份已导入'); });
     } catch (e) { toast('文件格式错误，导入失败'); }
   };
   rd.readAsText(f);
@@ -281,6 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (location.hash !== '#/home') location.hash = '#/home';
   /* 先完成附件初始化（旧内联附件迁移到 IndexedDB + 还原引用），再首次渲染，避免图片空白 */
   _initFiles.then(() => {
+    migrateData();          /* 历史数据订正（幂等）：旧类别名等一次性迁移 */
     render();
     if (!dbHasData()) showRecoverModal();
   });
